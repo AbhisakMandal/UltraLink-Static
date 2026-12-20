@@ -8,6 +8,7 @@ import type { ParameterMeta, SimParameters, SimulationPreset } from "./types";
 export const DEFAULT_SIM_PARAMS: SimParameters = {
   // A. Communication
   message: "UltraLink TX->RX",
+  modulationMethod: "OOK",
   carrierFreqHz: 40_000,
   bitRateBps: 100,
   preambleBytes: 4,
@@ -70,6 +71,19 @@ export const PARAMETER_CATALOG: ParameterMeta[] = [
     feasibility: "FULLY ADJUSTABLE",
     effect: "Encodes UTF-8 bytes into binary frame(s). Messages > 64 bytes are fragmented into sequential packets — never truncated.",
     limitationReason: "Hardware packet buffer on Arduino UNO R3 caps each frame payload at 64 bytes.",
+  },
+  {
+    key: "modulationMethod",
+    category: "communication",
+    label: "Modulation Method",
+    unit: "scheme",
+    defaultValue: "OOK",
+    type: "select",
+    options: ["OOK", "ASK", "FSK"],
+    basis: "DATASHEET-BASED",
+    feasibility: "ADJUSTABLE WITH LIMITATIONS",
+    effect: "OOK matches the physical UltraLink hardware. ASK/FSK are simulation-only comparisons (physical TX/RX hardware is OOK-only).",
+    limitationReason: "Timer1 TC4427A driver + BAT85 envelope detector physically demodulate OOK only; FSK requires a second resonant/PLL path.",
   },
   {
     key: "carrierFreqHz",

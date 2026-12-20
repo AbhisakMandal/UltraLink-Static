@@ -99,6 +99,7 @@ export interface ParameterMeta {
 export interface SimParameters {
   // A. Communication
   message: string;
+  modulationMethod: "OOK" | "ASK" | "FSK";
   carrierFreqHz: number;
   bitRateBps: number;
   preambleBytes: number;
@@ -201,6 +202,13 @@ export interface SimulationResult {
     rxThresholdV: number;
     rxDig: number;
   }>;
+  freqResponse: Array<{
+    freqKhz: number;
+    gainDb: number;
+    hpfDb: number;
+    lpfDb: number;
+  }>;
+  theoreticalBer: number | null;
   powerThermal: {
     vDrvV: number;
     vHeadroomV: number;

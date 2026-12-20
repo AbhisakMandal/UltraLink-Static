@@ -10,6 +10,7 @@ export type ModuleKey =
   | "performance-monitor"
   | "experiment-lab"
   | "data-logger"
+  | "hw-overview"
   | "tx-circuit"
   | "rx-circuit"
   | "system-circuit"

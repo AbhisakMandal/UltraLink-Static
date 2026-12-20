@@ -189,6 +189,17 @@ export const MODULE_DEFINITIONS: ModuleDefinition[] = [
       "Static web deployments (GitHub Pages) require a local FastAPI backend for SQLite persistence.",
   },
   {
+    key: "hw-overview",
+    title: "Hardware Overview",
+    category: "Hardware Design",
+    summary: "Complete TX → Ultrasonic Channel → RX architecture, main components, and verification status.",
+    targetPhase: 4,
+    implemented: true,
+    apiPrefix: "/hardware-design",
+    plannedCapabilities: ["One-way architecture diagram", "Component & status overview", "Links to all hardware pages"],
+    engineeringNote: "APPROVED FOR SIMULATION | NOT APPROVED FOR POWER-UP until physical checks complete.",
+  },
+  {
     key: "tx-circuit",
     title: "Transmitter Circuit",
     category: "Hardware Design",

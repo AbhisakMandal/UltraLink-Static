@@ -87,6 +87,23 @@ describe("UltraLink Hardware Simulation Engine", () => {
       expect(res.goldenVectorCheck.pass).toBe(true);
       expect(res.metrics.length).toBeGreaterThanOrEqual(8);
       expect(res.waveforms.length).toBeGreaterThan(0);
+      expect(res.freqResponse.length).toBeGreaterThan(20);
+      expect(res.theoreticalBer).not.toBeNull();
     }
+  });
+
+  it("handles ASK/FSK simulation-only modes and computes monotonic BPF response", () => {
+    const ask = runHardwareSimulation({ ...DEFAULT_SIM_PARAMS, modulationMethod: "ASK" });
+    expect(ask.warnings.some((w) => w.code === "MOD_SIM_ONLY")).toBe(true);
+
+    const fsk = runHardwareSimulation({ ...DEFAULT_SIM_PARAMS, modulationMethod: "FSK" });
+    expect(fsk.warnings.some((w) => w.code === "MOD_SIM_ONLY")).toBe(true);
+
+    const pt40 = fsk.freqResponse.find((p) => p.freqKhz === 40);
+    const pt10 = fsk.freqResponse.find((p) => p.freqKhz === 10);
+    const pt100 = fsk.freqResponse.find((p) => p.freqKhz === 100);
+    expect(pt40 && pt10 && pt100).toBeTruthy();
+    expect(pt40!.gainDb).toBeGreaterThan(pt10!.gainDb);
+    expect(pt40!.gainDb).toBeGreaterThan(pt100!.gainDb);
   });
 });

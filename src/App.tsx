@@ -11,6 +11,7 @@ import { ErrorAnalysisPage } from "./pages/ErrorAnalysisPage";
 import { ExperimentLabPage } from "./pages/ExperimentLabPage";
 import { HardwareCircuitPage } from "./pages/HardwareCircuitPage";
 import { HardwareConfigPage } from "./pages/HardwareConfigPage";
+import { HardwareOverviewPage } from "./pages/HardwareOverviewPage";
 import { HardwareSimulationPage } from "./pages/HardwareSimulationPage";
 import { LiveMessagingPage } from "./pages/LiveMessagingPage";
 import { MessageHistoryPage } from "./pages/MessageHistoryPage";
@@ -59,6 +60,8 @@ export function App() {
         <ExperimentLabPage snapshot={snapshot} />
       ) : activeKey === "data-logger" ? (
         <DataLoggerPage snapshot={snapshot} />
+      ) : activeKey === "hw-overview" ? (
+        <HardwareOverviewPage onNavigate={navigate} />
       ) : activeKey === "tx-circuit" ? (
         <HardwareCircuitPage circuitId="tx" onNavigate={navigate} />
       ) : activeKey === "rx-circuit" ? (

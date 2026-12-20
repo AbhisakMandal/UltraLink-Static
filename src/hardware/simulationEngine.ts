@@ -164,9 +164,38 @@ export function runHardwareSimulation(params: SimParameters): SimulationResult {
     params.rxNoiseMvRms * params.rxNoiseMvRms + params.envNoiseMvRms * params.envNoiseMvRms
   );
   const snrDb = totalNoiseMvRms > 0 && effEchoAtRxMvRms > 0 ? 20 * Math.log10(effEchoAtRxMvRms / totalNoiseMvRms) : null;
+  const snrLin = snrDb !== null ? Math.pow(10, snrDb / 10) : null;
+  // Analytical non-coherent OOK envelope BER approximation: Pe ≈ 0.5 * exp(-SNR_lin / 4)
+  // (AWGN ideal reference — NOT measured hardware BER!)
+  const theoreticalBer = snrLin !== null ? Math.min(0.5, 0.5 * Math.exp(-snrLin / 4)) : 0;
   const ampOutVpp = (effEchoAtRxMvRms / 1000) * effectiveRxGain * 2 * Math.SQRT2;
   const envPeakV = Math.max(0, Math.min(4.8, ampOutVpp - BAT85_PAIR_VF));
   const tauEnvUs = ENV_R * ENV_C * 1_000_000;
+
+  // RX front-end Bode magnitude frequency response (10 kHz .. 100 kHz, 2 kHz steps)
+  const freqResponse: SimulationResult["freqResponse"] = [];
+  for (let fk = 10; fk <= 100; fk += 2) {
+    const fHz = fk * 1000;
+    const gHp = 1 / Math.sqrt(1 + Math.pow(params.rxHpfHz / fHz, 2));
+    const gLp = 1 / Math.sqrt(1 + Math.pow(fHz / Math.max(1, params.rxLpfHz), 2));
+    const gTot = params.rxAmpGainNominal * gHp * gLp;
+    freqResponse.push({
+      freqKhz: fk,
+      gainDb: Number((20 * Math.log10(Math.max(1e-6, gTot))).toFixed(2)),
+      hpfDb: Number((20 * Math.log10(Math.max(1e-6, gHp))).toFixed(2)),
+      lpfDb: Number((20 * Math.log10(Math.max(1e-6, gLp))).toFixed(2)),
+    });
+  }
+
+  if (params.modulationMethod !== "OOK") {
+    warnings.push({
+      code: "MOD_SIM_ONLY",
+      severity: "info",
+      title: `${params.modulationMethod} is simulation-only`,
+      detail: `Physical UltraLink TX/RX hardware implements OOK only (TC4427A gate + BAT85 envelope).`,
+      area: "communication",
+    });
+  }
 
   // ---- Safety & Limit Warnings ----
   if (Math.abs(fc - 40_000) > 1000) {
@@ -352,8 +381,19 @@ export function runHardwareSimulation(params: SimParameters): SimulationResult {
       const tMs = (b + u) * tBitMs;
       const on = bit === 1 && u <= params.ookDutyPercent / 100;
       const sqPhase = (s % 2 === 0) ? 1 : -1;
-      const txA = on ? (sqPhase > 0 ? vDrvNominal : 0) : 0;
-      const txB = on ? (sqPhase > 0 ? 0 : vDrvNominal) : 0;
+      const askScale = params.modulationMethod === "ASK" && !on ? 0.25 : 1.0;
+      const txA =
+        params.modulationMethod === "OOK"
+          ? on ? (sqPhase > 0 ? vDrvNominal : 0) : 0
+          : params.modulationMethod === "ASK"
+            ? (sqPhase > 0 ? vDrvNominal * askScale : 0)
+            : (s % (bit === 1 ? 2 : 4) < (bit === 1 ? 1 : 2) ? vDrvNominal : 0);
+      const txB =
+        params.modulationMethod === "OOK"
+          ? on ? (sqPhase > 0 ? 0 : vDrvNominal) : 0
+          : params.modulationMethod === "ASK"
+            ? (sqPhase > 0 ? 0 : vDrvNominal * askScale)
+            : (txA > 0 ? 0 : vDrvNominal);
       const txDiff = txA - txB;
 
       const noiseSample = (pseudoRand(b * 100 + s + 1) - 0.5) * 2 * totalNoiseMvRms;
@@ -511,6 +551,16 @@ export function runHardwareSimulation(params: SimParameters): SimulationResult {
       severity: ldoTjC > 125 ? "error" : ldoTjC > 100 ? "warn" : "ok",
     },
     {
+      id: "rx-ber",
+      label: "Theoretical OOK BER (AWGN)",
+      value: theoreticalBer === null ? "—" : theoreticalBer < 1e-6 ? "< 1e-6" : theoreticalBer.toExponential(2),
+      formula: "Pe ≈ 0.5 · exp(−SNR_lin / 4)",
+      inputs: `SNR = ${snrDb === null ? "∞" : snrDb.toFixed(1)} dB`,
+      assumptions: "Ideal non-coherent AWGN envelope bound — NOT measured hardware BER!",
+      provenance: "ANALYTICAL ESTIMATE",
+      severity: theoreticalBer !== null && theoreticalBer > 1e-2 ? "warn" : "ok",
+    },
+    {
       id: "u2-thermal",
       label: "TC4427A PD / TJ (Est.)",
       value: `${driverPdMw.toFixed(1)} mW / ${driverTjC.toFixed(1)} °C`,
@@ -543,6 +593,8 @@ export function runHardwareSimulation(params: SimParameters): SimulationResult {
     receivedCrcHex: "0x" + rxWireCrc.toString(16).toUpperCase().padStart(4, "0"),
     goldenVectorCheck,
     waveforms,
+    freqResponse,
+    theoreticalBer,
     powerThermal: {
       vDrvV: vDrvFromAdapter,
       vHeadroomV,

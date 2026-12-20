@@ -390,7 +390,21 @@ export function HardwareSimulationPage() {
                     </span>
                   </div>
 
-                  {meta.type === "text" ? (
+                  {meta.type === "select" ? (
+                    <select
+                      id={`sim-${meta.key}`}
+                      disabled={locked}
+                      value={String(val)}
+                      onChange={(e) => updateParam(meta.key, e.target.value as SimParameters[typeof meta.key])}
+                      className="w-full rounded-lg border border-ul-border bg-ul-card px-2 py-1 font-mono text-[11.5px] disabled:opacity-60"
+                    >
+                      {(meta.options ?? []).map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                  ) : meta.type === "text" ? (
                     <input
                       id={`sim-${meta.key}`}
                       type="text"
@@ -594,6 +608,61 @@ export function HardwareSimulationPage() {
               </div>
             </Surface>
           )}
+
+          {(mode === "rx-detection" || mode === "full-link") && (
+            <Surface className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-[13px] font-medium text-[var(--ul-text-primary)]">
+                  RX Front-End Frequency Response (Analytical 1st-Order RC BPF Model)
+                </h3>
+                <span className="rounded-full bg-[var(--ul-warn-bg)] px-2 py-0.5 text-[9.5px] font-semibold text-[var(--ul-warn)]">
+                  ANALYTICAL ESTIMATE
+                </span>
+              </div>
+              <div className="h-[190px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={result.freqResponse}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis dataKey="freqKhz" tick={{ fontSize: 10 }} unit=" kHz" />
+                    <YAxis tick={{ fontSize: 10 }} unit=" dB" />
+                    <Tooltip />
+                    <ReferenceLine x={40} stroke="#6654A2" strokeDasharray="4 4" label={{ value: "40 kHz", fontSize: 10, fill: "#6654A2" }} />
+                    <Line type="monotone" dataKey="gainDb" name="Total Gain (dB)" stroke="#0F766E" dot={false} strokeWidth={2.0} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </Surface>
+          )}
+
+          {/* Explicit "Why can't this parameter be changed?" Panel */}
+          <Surface className="space-y-2.5 text-[11.5px]">
+            <h3 className="text-[13px] font-medium text-[var(--ul-text-primary)]">
+              Why can&apos;t this parameter be changed?
+            </h3>
+            <p className="text-[var(--ul-text-muted)]">
+              Hardware-fixed, datasheet-blocked, and non-simulatable parameters are intentionally locked rather than presented as adjustable controls.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {[
+                ["D9 / D10 / D2 Pin Assignment", "FIXED BY HARDWARE", "Changing pins breaks the schematic, Timer1 OC1A/OC1B routing, and AVR firmware."],
+                ["TCT40-16T Max Drive Voltage", "REQUIRES PHYSICAL MEASUREMENT", "Must verify exact vendor datasheet PDF for the purchased transducer before adjusting safe limits."],
+                ["C0 Manufacturing Tolerance (±30%)", "REQUIRES PHYSICAL MEASUREMENT", "Physical batch property — measure individual part at 1 kHz on an LCR meter."],
+                ["Sync Word (0xD391) & 64 B Cap", "FIXED BY HARDWARE", "Shared binary protocol constants matching UNO R3 SRAM budget & backend decoder."],
+                ["VREF_2V5 & NCP1117 5.0 V Rail", "FIXED BY HARDWARE", "Set physically by R_B1 = R_B2 = 10 kΩ and fixed NCP1117ST50T3G silicon."],
+                ["Full SPICE / Room Acoustics", "NOT SIMULATABLE IN THIS ENVIRONMENT", "Behavioral curves do not replace LTspice macromodels or physical oscilloscope/echo measurements."],
+              ].map(([name, status, reason]) => (
+                <div key={name} className="rounded-xl border border-ul-border bg-ul-well/50 p-2.5 opacity-90">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <span className="font-mono text-[10.5px] font-semibold text-[var(--ul-text-primary)]">{name}</span>
+                    <span className="rounded-full bg-ul-card px-1.5 py-0.5 text-[8px] font-semibold text-[var(--ul-err)]">
+                      {status}
+                    </span>
+                  </div>
+                  <div className="mt-1 text-[10.5px] text-[var(--ul-text-secondary)]">{reason}</div>
+                </div>
+              ))}
+            </div>
+          </Surface>
 
           {/* Fragmentation Table */}
           <Surface className="space-y-2 text-[11.5px]">
