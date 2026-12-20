@@ -10,6 +10,12 @@ export type ModuleKey =
   | "performance-monitor"
   | "experiment-lab"
   | "data-logger"
+  | "tx-circuit"
+  | "rx-circuit"
+  | "system-circuit"
+  | "hw-simulation"
+  | "hw-components"
+  | "hw-notes"
   | "hardware-config"
   | "documentation"
   | "settings";
@@ -17,7 +23,7 @@ export type ModuleKey =
 export interface ModuleDefinition {
   key: ModuleKey;
   title: string;
-  category: "Overview" | "Communication" | "Analysis" | "System";
+  category: "Overview" | "Communication" | "Analysis" | "Hardware Design" | "System";
   summary: string;
   targetPhase: number;
   implemented: boolean;

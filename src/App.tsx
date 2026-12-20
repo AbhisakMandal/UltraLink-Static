@@ -2,12 +2,16 @@ import { Layout } from "./components/Layout";
 import { useNavigation } from "./hooks/useNavigation";
 import { useSystemStatus } from "./hooks/useSystemStatus";
 import { useTheme } from "./hooks/useTheme";
+import { ComponentReferencePage } from "./pages/ComponentReferencePage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { DataLoggerPage } from "./pages/DataLoggerPage";
 import { DocumentationPage } from "./pages/DocumentationPage";
+import { EngineeringNotesPage } from "./pages/EngineeringNotesPage";
 import { ErrorAnalysisPage } from "./pages/ErrorAnalysisPage";
 import { ExperimentLabPage } from "./pages/ExperimentLabPage";
+import { HardwareCircuitPage } from "./pages/HardwareCircuitPage";
 import { HardwareConfigPage } from "./pages/HardwareConfigPage";
+import { HardwareSimulationPage } from "./pages/HardwareSimulationPage";
 import { LiveMessagingPage } from "./pages/LiveMessagingPage";
 import { MessageHistoryPage } from "./pages/MessageHistoryPage";
 import { PacketAnalyzerPage } from "./pages/PacketAnalyzerPage";
@@ -55,6 +59,18 @@ export function App() {
         <ExperimentLabPage snapshot={snapshot} />
       ) : activeKey === "data-logger" ? (
         <DataLoggerPage snapshot={snapshot} />
+      ) : activeKey === "tx-circuit" ? (
+        <HardwareCircuitPage circuitId="tx" onNavigate={navigate} />
+      ) : activeKey === "rx-circuit" ? (
+        <HardwareCircuitPage circuitId="rx" onNavigate={navigate} />
+      ) : activeKey === "system-circuit" ? (
+        <HardwareCircuitPage circuitId="system" onNavigate={navigate} />
+      ) : activeKey === "hw-simulation" ? (
+        <HardwareSimulationPage />
+      ) : activeKey === "hw-components" ? (
+        <ComponentReferencePage />
+      ) : activeKey === "hw-notes" ? (
+        <EngineeringNotesPage />
       ) : activeKey === "hardware-config" ? (
         <HardwareConfigPage snapshot={snapshot} />
       ) : activeKey === "documentation" ? (
